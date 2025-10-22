@@ -1,10 +1,13 @@
 import { useState, useEffect } from 'react'
-// import reactLogo from './assets/react.svg'
-// import viteLogo from '/vite.svg'
-import './App.css'
+import Card from './components/Card';
+import './styles/App.css'
 
 function App() {
-  const [cardsList, setCardList] = useState([]);
+  const [cardsList, setCardsList] = useState([]);
+  const [clickedPokemon, setClickedPokemon] = useState([])
+  const [highestScore, setHighScore] = useState(0)
+  const [resetTrigger, setResetTrigger] = useState(0)
+  const currentScore = clickedPokemon.length;
 
   useEffect(() => {
     const fetchPokemonData = async () => {
@@ -16,7 +19,7 @@ function App() {
 
         // 2️⃣ Randomly select 20 unique Pokémon
         const tempList = new Set();
-        while (tempList.size < 20) {
+        while (tempList.size < 30) {
           const randomIndex = Math.floor(Math.random() * data.results.length);
           const pokemon = data.results[randomIndex].name;
           tempList.add(pokemon);
@@ -34,50 +37,55 @@ function App() {
         });
 
         const cards = await Promise.all(spritePromises);
-        setCardList(cards);
+        setCardsList(cards);
       } catch (err) {
         console.error("Error fetching Pokémon:", err);
       }
     };
 
     fetchPokemonData();
-  }, []);
+  }, [resetTrigger]);
 
-  // useEffect(() => {
-  //   if (pokemonList.length === 0) return;
+  function shuffleArray() {
+    const newArr = [...cardsList]; // copy the array to avoid mutating original
+    for (let i = newArr.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1)); // random index from 0 to i
+      [newArr[i], newArr[j]] = [newArr[j], newArr[i]]; // swap elements
+    }
+    return newArr;
+  }
 
-  //   const fetchImagesUrl = async () => {
-  //     try {
-  //       const promises = pokemonList.map((pokemon) =>
-  //         fetch(`/api/search.json?q=${pokemon}&engine=google_images&ijn=0`)
-  //           .then((res) => {
-  //             if (!res.ok) {
-  //               throw new Error("Network response was not ok");
-  //             }
-  //             return res.json();
-  //           })
-  //           .then((data) => ({
-  //             name: pokemon,
-  //             img: data.images_results?.[0]?.original || "",
-  //           }))
-  //       );
-
-  //       const results = await Promise.all(promises);
-  //       setCardList(results);
-  //     } catch (err) {
-  //       console.error(err);
-  //     }
-  //   };
-
-  //   fetchImagesUrl();
-  // }, [pokemonList]);
-
-  console.log(cardsList)
-  // console.log(cardsList)
+  function handleCardClick(character){
+    if(clickedPokemon.includes(character)){
+      setHighScore(prevHigh => Math.max(prevHigh, currentScore));
+      setClickedPokemon([]) // reset if clicked already 
+      setResetTrigger(r => r + 1);
+    } else{
+      setClickedPokemon(prev => {
+      const newList = [...prev, character];
+      return newList;
+      });
+      setCardsList(shuffleArray); // shuffle when user clicked
+    }
+  }
 
   return (
     <>
-      
+      <div className='header-container'>
+        <div>
+            <h1>Memory Card</h1>
+            <p className='instruction'>Don't click on the same pokemon twice</p>
+          </div>
+          <div>
+            <h3>Highest Scores: {highestScore}</h3>
+            <h3>Current Scores: {currentScore}</h3>
+          </div>
+      </div>
+      <div className='cards-container'>
+          {cardsList.map((pokemon) => (
+            <Card key={pokemon.name} pokemon={pokemon} handleCardClick={handleCardClick}></Card>
+          ))}
+      </div>
     </>
   )
 }
